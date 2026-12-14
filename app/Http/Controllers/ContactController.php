@@ -12,10 +12,25 @@ class ContactController extends Controller
 {
     public function index(Request $request)
     {
-        if (Gate::allows('access-admin')) {
-            $contacts = Contact::with('user')->latest()->get();
-        } else {
-            $contacts = $request->user()->contacts()->latest()->get();
+        $query = Gate::allows('access-admin')
+            ? Contact::with('user')
+            : $request->user()->contacts();
+
+        if ($request->filled('search')) {
+            $term = '%' . $request->search . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'like', $term)
+                  ->orWhere('email', 'like', $term);
+            });
+        }
+
+        $contacts = $query->latest()->paginate(10);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'data' => $contacts->items(),
+                'pagination' => (string) $contacts->withQueryString()->links(),
+            ], 200);
         }
 
         return view('contacts.index', [
@@ -66,11 +81,22 @@ class ContactController extends Controller
             ->with('success', 'Contact updated successfully!');
     }
 
-    public function destroy(Contact $contact)
+    public function delete(Contact $contact)
+    {
+        Gate::authorize('manage-contact', $contact);
+
+        return view('contacts.partials.delete-confirmation', compact('contact'));
+    }
+
+    public function destroy(Request $request, Contact $contact)
     {
         Gate::authorize('manage-contact', $contact);
 
         $contact->delete();
+
+        if ($request->ajax()) {
+            return response()->noContent();
+        }
 
         return redirect()
             ->route('contacts.index')
