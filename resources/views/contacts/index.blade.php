@@ -22,12 +22,14 @@
                     <td>{{ $contact->email }}</td>
                     <td>
                         <a href="{{ route('contacts.show', $contact) }}">View</a>
-                        <a href="{{ route('contacts.edit', $contact) }}">Edit</a>
-                        <form action="{{ route('contacts.destroy', $contact) }}" method="POST" style="display:inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit">Delete</button>
-                        </form>
+                        @can('manage-contact', $contact)
+                            <a href="{{ route('contacts.edit', $contact) }}">Edit</a>
+                            <form action="{{ route('contacts.destroy', $contact) }}" method="POST" style="display:inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </td>
                 </tr>
             @empty
