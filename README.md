@@ -1,12 +1,13 @@
-# 6CS056 – Workshop 2 (MVC Refactor)
+# 6CS056 – Workshop 4 (Authentication & Authorization)
 
-Refactored the Training Institute application into **Model–View–Controller (MVC)** architecture using resource controllers, Form Requests, Route Model Binding, model casts/accessors, and shared Blade layouts.
+Extended the Training Institute MVC application with session-based authentication, user roles, Course ownership, shared Students, and Gate-based authorization.
 
 ## Features
-- `StudentController` and `CourseController` with Route Model Binding
-- Dedicated Form Requests (`StoreStudentRequest`, `UpdateStudentRequest`, `StoreCourseRequest`, `UpdateCourseRequest`)
-- `Student` date cast and `age` accessor; `Course` type casts
-- Shared Blade layout (`layouts/app.blade.php`), error partial (`partials/errors.blade.php`), and named `route()` helpers
+- User registration, login (with Remember Me), and POST logout (`AuthController`)
+- `guest` and `auth` middleware protecting `/login`, `/register`, `/logout`, `/courses`, and `/students`
+- User `role` (`user` default, `admin` via `AdminSeeder`)
+- Course ownership (`courses.user_id` foreign key) with `manage-course` Gate (`AppServiceProvider`)
+- Shared Student CRUD accessible to all authenticated users
 
 ## Setup
 ```bash
@@ -14,18 +15,16 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
+php artisan db:seed
 php artisan serve
 ```
 
 ## Web Routes
-| Method | URI | Action |
-| :--- | :--- | :--- |
-| GET | `/students` | List students (`students.index`) |
-| GET | `/students/create` | Create form (`students.create`) |
-| POST | `/students` | Store (`students.store`) |
-| GET | `/students/{student}` | View (`students.show`) |
-| GET | `/students/{student}/edit` | Edit form (`students.edit`) |
-| PUT/PATCH | `/students/{student}` | Update (`students.update`) |
-| DELETE | `/students/{student}` | Delete (`students.destroy`) |
-
-Same resource routes apply to `/courses` (`courses.*`).
+| Method | URI | Middleware | Action |
+| :--- | :--- | :--- | :--- |
+| GET | `/` | public | Welcome page |
+| GET/POST | `/register` | `guest` | Register user |
+| GET/POST | `/login` | `guest` | Log in user |
+| POST | `/logout` | `auth` | Log out user |
+| Resource | `/courses` | `auth` + `manage-course` Gate | Course CRUD (owner/admin) |
+| Resource | `/students` | `auth` | Student CRUD (shared) |
