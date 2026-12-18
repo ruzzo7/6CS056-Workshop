@@ -6,7 +6,7 @@ async function openDeleteModal(button) {
     const id = button.dataset.id;
 
     modalTitle.textContent = "Confirm Deletion?";
-    modalBody.innerHTML = "<p>Loading...</p>";
+    modalBody.innerHTML = '<p class="text-sm text-slate-500">Loading...</p>';
     modal.classList.add("open");
 
     try {
@@ -18,7 +18,7 @@ async function openDeleteModal(button) {
 
         modalBody.innerHTML = await response.text();
     } catch (error) {
-        modalBody.innerHTML = "<p>Failed to load content.</p>";
+        modalBody.innerHTML = '<p class="text-sm text-red-600">Failed to load content.</p>';
     }
 }
 
@@ -76,37 +76,51 @@ function escapeHtml(value) {
         .replace(/"/g, "&quot;");
 }
 
-function renderTable(contacts) {
-    const tbody = document.querySelector("table tbody");
-    if (!tbody) return;
+function formatDate(dateString) {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "2-digit",
+        year: "numeric",
+    });
+}
+
+function renderCards(contacts) {
+    const grid = document.getElementById("contacts-grid");
+    if (!grid) return;
 
     if (!contacts || contacts.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="4">
-                    <div class="empty-state">
-                        <h3>No contacts found</h3>
-                        <p>Try a different search term.</p>
-                    </div>
-                </td>
-            </tr>
+        grid.innerHTML = `
+            <div class="col-span-full bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">
+                <h3 class="text-base font-semibold text-slate-700">No contacts found</h3>
+                <p class="text-sm mt-1">Try a different search term.</p>
+            </div>
         `;
         return;
     }
 
-    tbody.innerHTML = contacts
+    grid.innerHTML = contacts
         .map(
             (contact) => `
-            <tr>
-                <td>${contact.id}</td>
-                <td>${escapeHtml(contact.name)}</td>
-                <td>${escapeHtml(contact.email)}</td>
-                <td>
-                    <a href="/contacts/${contact.id}" class="btn btn-secondary">View</a>
-                    <a href="/contacts/${contact.id}/edit" class="btn btn-secondary">Edit</a>
-                    <button type="button" class="btn btn-danger" data-id="${contact.id}" onclick="openDeleteModal(this)">Delete</button>
-                </td>
-            </tr>
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-900">${escapeHtml(contact.name)}</h3>
+                    <p class="text-sm text-slate-600 mt-1 line-clamp-2">${escapeHtml(contact.email)}</p>
+                    <div class="mt-4 flex items-center justify-between text-xs">
+                        <span class="bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full font-medium">Contact</span>
+                        <span class="text-slate-500">Added: ${formatDate(contact.created_at)}</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <a href="/contacts/${contact.id}" class="px-3 py-1.5 text-sm border border-slate-300 rounded-md hover:bg-slate-50 text-slate-700 font-medium transition">View</a>
+                        <a href="/contacts/${contact.id}/edit" class="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium transition">Edit</a>
+                    </div>
+                    <button type="button" class="px-3 py-1.5 text-sm bg-red-50 hover:bg-red-100 text-red-600 rounded-md font-medium transition cursor-pointer" data-id="${contact.id}" onclick="openDeleteModal(this)">Delete</button>
+                </div>
+            </div>
         `
         )
         .join("");
@@ -136,7 +150,7 @@ async function fetchContacts(url = null) {
         }
 
         const payload = await response.json();
-        renderTable(payload.data);
+        renderCards(payload.data);
 
         const paginationEl = document.getElementById("pagination-links");
         if (paginationEl && payload.pagination !== undefined) {

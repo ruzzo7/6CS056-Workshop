@@ -3,46 +3,30 @@
 @section('title', 'Contacts')
 
 @section('content')
-    <h1>Contacts</h1>
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">All Contacts</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Manage and track your contacts</p>
+        </div>
+        <a href="{{ route('contacts.create') }}" class="text-sm font-medium text-slate-700 hover:text-blue-600 transition">
+            + Create Contact
+        </a>
+    </div>
 
     <x-searchbar id="search" placeholder="Search contacts..." />
 
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($contacts as $contact)
-                <tr>
-                    <td>{{ $contact->id }}</td>
-                    <td>{{ $contact->name }}</td>
-                    <td>{{ $contact->email }}</td>
-                    <td>
-                        <a href="{{ route('contacts.show', $contact) }}" class="btn btn-secondary">View</a>
-                        @can('manage-contact', $contact)
-                            <a href="{{ route('contacts.edit', $contact) }}" class="btn btn-secondary">Edit</a>
-                            <button type="button" class="btn btn-danger" data-id="{{ $contact->id }}" onclick="openDeleteModal(this)">Delete</button>
-                        @endcan
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="4">
-                        <div class="empty-state">
-                            <h3>No contacts found</h3>
-                        </div>
-                    </td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+    <div id="contacts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        @forelse ($contacts as $contact)
+            <x-contact-card :contact="$contact" />
+        @empty
+            <div class="col-span-full bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">
+                <h3 class="text-base font-semibold text-slate-700">No contacts found</h3>
+                <p class="text-sm mt-1">Create a new contact to get started.</p>
+            </div>
+        @endforelse
+    </div>
 
-    <div id="pagination-links" style="margin-top: 12px;">
+    <div id="pagination-links" class="mt-6">
         {{ $contacts->withQueryString()->links() }}
     </div>
 
